@@ -58,24 +58,37 @@ export const SymptomChecker = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" aria-label="Symptom analysis form">
             <div className="space-y-2">
-              <Label htmlFor="symptoms">Symptoms Description</Label>
+              <Label htmlFor="symptoms" id="symptoms-label">Symptoms Description</Label>
+              <p id="symptoms-hint" className="text-sm text-muted-foreground">
+                Describe your symptoms in at least 10 characters for accurate analysis.
+              </p>
               <textarea
                 id="symptoms"
-                className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 value={symptoms}
                 onChange={(e) => setSymptoms(e.target.value)}
                 placeholder="Example: I've been experiencing persistent headaches for the past 3 days, along with mild nausea and sensitivity to light..."
                 required
                 minLength={10}
+                aria-labelledby="symptoms-label"
+                aria-describedby="symptoms-hint symptoms-count"
+                aria-invalid={symptoms.length > 0 && symptoms.length < 10}
               />
+              <p id="symptoms-count" className="text-sm text-muted-foreground">
+                {symptoms.length} characters {symptoms.length < 10 && `(${10 - symptoms.length} more needed)`}
+              </p>
             </div>
-            <Button type="submit" disabled={loading || symptoms.length < 10}>
+            <Button 
+              type="submit" 
+              disabled={loading || symptoms.length < 10}
+              aria-label={loading ? 'Analyzing your symptoms' : 'Submit symptoms for AI analysis'}
+            >
               {loading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Analyzing...
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Analyzing...</span>
                 </>
               ) : (
                 'Analyze Symptoms'
@@ -86,10 +99,10 @@ export const SymptomChecker = () => {
       </Card>
 
       {error && (
-        <Card className="border-destructive">
+        <Card className="border-destructive" role="alert" aria-live="assertive">
           <CardContent className="pt-6">
             <div className="flex items-center space-x-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
               <p>{error}</p>
             </div>
           </CardContent>
@@ -97,7 +110,7 @@ export const SymptomChecker = () => {
       )}
 
       {analysis && (
-        <Card>
+        <Card aria-live="polite" aria-atomic="true">
           <CardHeader>
             <CardTitle>Analysis Results</CardTitle>
             <CardDescription>

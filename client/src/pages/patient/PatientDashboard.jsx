@@ -22,14 +22,37 @@ export const PatientDashboard = () => {
     const fetchData = async () => {
       try {
         const [statsResponse, appointmentsResponse, analysesResponse, trendsResponse] = await Promise.all([
-          userService.getStats(),
+          userService.getStats().catch(() => ({ stats: {} })),
           appointmentService.getAll().catch(() => ({ appointments: [] })),
           aiService.getAll().catch(() => ({ analyses: [] })),
           userService.getTrends().catch(() => ({ trends: [] })),
         ]);
-        setStats(statsResponse.stats);
+        
+        // Get appointments (already filtered by backend for current patient)
         const appointments = appointmentsResponse.appointments || [];
-        setRecentAppointments(appointments.slice(0, 3));
+        
+        // Calculate stats client-side for accuracy
+        const now = new Date();
+        const upcomingAppointments = appointments.filter(apt => {
+          const aptDate = new Date(apt.appointmentDate);
+          return aptDate >= now && ['pending', 'confirmed'].includes(apt.status);
+        });
+        
+        // Merge backend stats with client-side calculations
+        const backendStats = statsResponse.stats || {};
+        setStats({
+          myAppointments: appointments.length,
+          upcomingAppointments: upcomingAppointments.length,
+          myAnalyses: backendStats.myAnalyses || 0,
+          myReports: backendStats.myReports || 0,
+        });
+        
+        // Sort appointments by date (newest first) and take recent 3
+        const sortedAppointments = [...appointments].sort((a, b) => 
+          new Date(b.appointmentDate) - new Date(a.appointmentDate)
+        );
+        setRecentAppointments(sortedAppointments.slice(0, 3));
+        
         const analyses = analysesResponse.analyses || [];
         setRecentAnalyses(analyses.slice(0, 3));
         setTrends(trendsResponse.trends || []);

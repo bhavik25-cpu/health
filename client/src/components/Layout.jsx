@@ -104,34 +104,158 @@ export const Layout = ({ children }) => {
             </div>
 
             <div className="md:hidden flex items-center">
-              <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-menu"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
               </Button>
             </div>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden border-t">
+          <div 
+            className="md:hidden border-t" 
+            role="navigation" 
+            aria-label="Mobile navigation menu"
+          >
             <div className="px-2 pt-2 pb-3 space-y-1">
               {user && (
                 <>
-                  <Link to={getDashboardPath()} className="block px-3 py-2 text-base font-medium">
+                  <Link 
+                    to={getDashboardPath()} 
+                    className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
                     Dashboard
                   </Link>
                   {user.role === 'patient' && (
                     <>
-                      <Link to="/patient/appointments" className="block px-3 py-2 text-base font-medium">
+                      <Link 
+                        to="/patient/appointments" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
                         Appointments
                       </Link>
-                      <Link to="/patient/symptom-checker" className="block px-3 py-2 text-base font-medium">
+                      <Link 
+                        to="/patient/symptom-checker" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
                         Symptom Checker
+                      </Link>
+                      <Link 
+                        to="/patient/reports" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Reports
+                      </Link>
+                      <Link 
+                        to="/patient/analyses" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Analyses
+                      </Link>
+                      <Link 
+                        to="/patient/profile" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Profile
                       </Link>
                     </>
                   )}
-                  <Button variant="ghost" onClick={handleLogout} className="w-full justify-start">
-                    Logout
-                  </Button>
+                  {user.role === 'doctor' && (
+                    <>
+                      <Link 
+                        to="/doctor/patients" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Patients
+                      </Link>
+                      <Link 
+                        to="/doctor/appointments" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Appointments
+                      </Link>
+                      <Link 
+                        to="/doctor/ai-reports" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        AI Reports
+                      </Link>
+                    </>
+                  )}
+                  {user.role === 'admin' && (
+                    <>
+                      <Link 
+                        to="/admin/users" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Users
+                      </Link>
+                      <Link 
+                        to="/admin/appointments" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Appointments
+                      </Link>
+                      <Link 
+                        to="/admin/analytics" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Analytics
+                      </Link>
+                      <Link 
+                        to="/admin/ai-analyses" 
+                        className="block px-3 py-3 min-h-[44px] text-base font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        AI Analyses
+                      </Link>
+                    </>
+                  )}
+                  <div className="border-t pt-2 mt-2">
+                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                      Signed in as {user.name}
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      onClick={handleLogout} 
+                      className="w-full justify-start min-h-[44px]"
+                      aria-label="Logout from account"
+                    >
+                      <LogOut className="h-5 w-5 mr-2" aria-hidden="true" />
+                      Logout
+                    </Button>
+                  </div>
+                  <div className="px-3 py-2">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={toggleDarkMode}
+                      className="w-full justify-start min-h-[44px]"
+                      aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                    >
+                      {darkMode ? <Sun className="h-5 w-5 mr-2" aria-hidden="true" /> : <Moon className="h-5 w-5 mr-2" aria-hidden="true" />}
+                      {darkMode ? 'Light Mode' : 'Dark Mode'}
+                    </Button>
+                  </div>
                 </>
               )}
             </div>

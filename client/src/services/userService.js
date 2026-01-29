@@ -31,6 +31,12 @@ export const userService = {
     return response.data;
   },
 
+  // Get all doctors - accessible by all users (for appointment booking)
+  getDoctors: async () => {
+    const response = await api.get('/users/doctors');
+    return response.data;
+  },
+
   getMe: async () => {
     const response = await api.get('/auth/me');
     return response.data;

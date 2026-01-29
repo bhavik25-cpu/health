@@ -1,4 +1,5 @@
 const { getAppointmentModel, getUserModel, populateReference, populateReferences } = require('../utils/modelHelper.js');
+const { clearStatsCache } = require('./userController.js');
 
 const createAppointment = async (req, res, next) => {
   try {
@@ -9,17 +10,27 @@ const createAppointment = async (req, res, next) => {
 
     // Verify doctor exists and is a doctor
     const doctorUser = await User.findById(doctor);
-    if (!doctorUser || doctorUser.role !== 'doctor') {
-      return res.status(400).json({ message: 'Invalid doctor' });
+    if (!doctorUser) {
+      return res.status(400).json({ message: 'Doctor not found' });
+    }
+    if (doctorUser.role !== 'doctor') {
+      return res.status(400).json({ message: 'Selected user is not a doctor' });
+    }
+
+    // Parse and validate the appointment date
+    const parsedDate = new Date(appointmentDate);
+    if (isNaN(parsedDate.getTime())) {
+      return res.status(400).json({ message: 'Invalid appointment date' });
     }
 
     const appointment = await Appointment.create({
       patient: req.user.id,
-      doctor,
-      appointmentDate,
+      doctor: doctor,
+      appointmentDate: parsedDate.toISOString(),
       appointmentTime,
-      reason,
-      symptoms
+      reason: reason || '',
+      symptoms: symptoms || '',
+      status: 'pending'
     });
 
     // Populate references
@@ -29,6 +40,9 @@ const createAppointment = async (req, res, next) => {
     } else {
       populatedAppointment = await populateReference(appointment, ['patient', 'doctor']);
     }
+
+    // Clear stats cache since appointment count changed
+    clearStatsCache();
 
     res.status(201).json({
       success: true,
@@ -52,10 +66,11 @@ const getAppointments = async (req, res, next) => {
     } else if (role === 'doctor') {
       query.doctor = userId;
     }
+    // Admin sees all appointments (no filter)
 
     let appointments = await Appointment.find(query);
     
-    // Sort appointments
+    // Sort appointments by date (newest first)
     appointments.sort((a, b) => {
       const dateA = new Date(a.appointmentDate);
       const dateB = new Date(b.appointmentDate);
@@ -102,10 +117,10 @@ const getAppointmentById = async (req, res, next) => {
     const patientId = appointment.patient?._id || appointment.patient;
     const doctorId = appointment.doctor?._id || appointment.doctor;
     
-    if (role === 'patient' && patientId.toString() !== userId) {
+    if (role === 'patient' && String(patientId) !== String(userId)) {
       return res.status(403).json({ message: 'Not authorized' });
     }
-    if (role === 'doctor' && doctorId.toString() !== userId) {
+    if (role === 'doctor' && String(doctorId) !== String(userId)) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -133,8 +148,8 @@ const updateAppointment = async (req, res, next) => {
     // Check authorization
     const patientId = appointment.patient?._id || appointment.patient;
     const doctorId = appointment.doctor?._id || appointment.doctor;
-    const isPatient = patientId.toString() === req.user.id;
-    const isDoctor = doctorId.toString() === req.user.id;
+    const isPatient = String(patientId) === String(req.user.id);
+    const isDoctor = String(doctorId) === String(req.user.id);
     const isAdmin = req.user.role === 'admin';
 
     if (!isPatient && !isDoctor && !isAdmin) {
@@ -165,6 +180,9 @@ const updateAppointment = async (req, res, next) => {
       updatedAppointment = await populateReference(updatedAppointment, ['patient', 'doctor']);
     }
 
+    // Clear stats cache since appointment status may have changed
+    clearStatsCache();
+
     res.json({
       success: true,
       appointment: updatedAppointment
@@ -187,11 +205,14 @@ const deleteAppointment = async (req, res, next) => {
 
     // Only patient or admin can delete
     const patientId = appointment.patient?._id || appointment.patient;
-    if (patientId.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (String(patientId) !== String(req.user.id) && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
     await Appointment.findByIdAndDelete(id);
+
+    // Clear stats cache since appointment count changed
+    clearStatsCache();
 
     res.json({
       success: true,
@@ -209,4 +230,3 @@ module.exports = {
   updateAppointment,
   deleteAppointment
 };
-

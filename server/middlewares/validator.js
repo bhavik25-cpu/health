@@ -49,13 +49,26 @@ const loginValidation = [
 const appointmentValidation = [
   body('doctor')
     .notEmpty().withMessage('Doctor is required')
-    .isMongoId().withMessage('Invalid doctor ID'),
+    .custom((value) => {
+      // Accept MongoDB ObjectId OR simple string ID (for in-memory store)
+      if (!value || value.trim() === '') {
+        throw new Error('Doctor is required');
+      }
+      return true;
+    }),
   body('appointmentDate')
     .notEmpty().withMessage('Appointment date is required')
-    .isISO8601().withMessage('Invalid date format'),
+    .custom((value) => {
+      // Accept various date formats: YYYY-MM-DD, ISO8601, etc.
+      const date = new Date(value);
+      if (isNaN(date.getTime())) {
+        throw new Error('Invalid date format');
+      }
+      return true;
+    }),
   body('appointmentTime')
     .notEmpty().withMessage('Appointment time is required')
-    .trim(),
+    .matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/).withMessage('Invalid time format (use HH:MM)'),
   body('reason')
     .optional()
     .trim()

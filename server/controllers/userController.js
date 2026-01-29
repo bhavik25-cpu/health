@@ -1,4 +1,8 @@
 const { getUserModel, getAppointmentModel, getAIAnalysisModel, getReportModel } = require('../utils/modelHelper.js');
+const { statsCache } = require('../utils/cache.js');
+
+// Cache TTL: 5 minutes
+const STATS_CACHE_TTL = 5 * 60 * 1000;
 
 const getUsers = async (req, res, next) => {
   try {
@@ -124,9 +128,26 @@ const deleteUser = async (req, res, next) => {
 };
 
 const getDashboardStats = async (req, res, next) => {
+  const startTime = Date.now();
+  
   try {
     const userId = req.user.id;
     const role = req.user.role;
+
+    // Generate cache key based on role and user ID
+    const cacheKey = `stats:${role}:${userId}`;
+    
+    // Check cache first
+    const cachedStats = statsCache.get(cacheKey);
+    if (cachedStats) {
+      const responseTime = Date.now() - startTime;
+      return res.json({
+        success: true,
+        stats: cachedStats,
+        cached: true,
+        responseTimeMs: responseTime
+      });
+    }
 
     let stats = {};
 
@@ -135,12 +156,22 @@ const getDashboardStats = async (req, res, next) => {
     const AIAnalysis = getAIAnalysisModel();
     
     if (role === 'admin') {
-      const totalUsers = await User.countDocuments();
-      const totalPatients = await User.countDocuments({ role: 'patient' });
-      const totalDoctors = await User.countDocuments({ role: 'doctor' });
-      const totalAppointments = await Appointment.countDocuments();
-      const totalAnalyses = await AIAnalysis.countDocuments();
-      const pendingAppointments = await Appointment.countDocuments({ status: 'pending' });
+      // For admin, use parallel queries for better performance
+      const [
+        totalUsers,
+        totalPatients,
+        totalDoctors,
+        totalAppointments,
+        totalAnalyses,
+        pendingAppointments
+      ] = await Promise.all([
+        User.countDocuments(),
+        User.countDocuments({ role: 'patient' }),
+        User.countDocuments({ role: 'doctor' }),
+        Appointment.countDocuments(),
+        AIAnalysis.countDocuments(),
+        Appointment.countDocuments({ status: 'pending' })
+      ]);
 
       stats = {
         totalUsers,
@@ -151,13 +182,20 @@ const getDashboardStats = async (req, res, next) => {
         pendingAppointments
       };
     } else if (role === 'doctor') {
-      const Appointment = getAppointmentModel();
-      const AIAnalysis = getAIAnalysisModel();
-      const myAppointments = await Appointment.countDocuments({ doctor: userId });
-      const pendingAppointments = await Appointment.countDocuments({ doctor: userId, status: 'pending' });
-      const completedAppointments = await Appointment.countDocuments({ doctor: userId, status: 'completed' });
-      const myAnalyses = await AIAnalysis.countDocuments({ doctor: userId });
-      const myPatients = await Appointment.distinct('patient', { doctor: userId });
+      // For doctor, use parallel queries
+      const [
+        myAppointments,
+        pendingAppointments,
+        completedAppointments,
+        myAnalyses,
+        myPatients
+      ] = await Promise.all([
+        Appointment.countDocuments({ doctor: userId }),
+        Appointment.countDocuments({ doctor: userId, status: 'pending' }),
+        Appointment.countDocuments({ doctor: userId, status: 'completed' }),
+        AIAnalysis.countDocuments({ doctor: userId }),
+        Appointment.distinct('patient', { doctor: userId })
+      ]);
 
       stats = {
         myAppointments,
@@ -167,17 +205,24 @@ const getDashboardStats = async (req, res, next) => {
         totalPatients: myPatients.length
       };
     } else if (role === 'patient') {
-      const Appointment = getAppointmentModel();
       const Report = getReportModel();
-      const AIAnalysis = getAIAnalysisModel();
-      const myAppointments = await Appointment.countDocuments({ patient: userId });
-      const upcomingAppointments = await Appointment.countDocuments({ 
-        patient: userId, 
-        status: { $in: ['pending', 'confirmed'] },
-        appointmentDate: { $gte: new Date() }
-      });
-      const myReports = await Report.countDocuments({ patient: userId });
-      const myAnalyses = await AIAnalysis.countDocuments({ patient: userId });
+      
+      // For patient, use parallel queries
+      const [
+        myAppointments,
+        upcomingAppointments,
+        myReports,
+        myAnalyses
+      ] = await Promise.all([
+        Appointment.countDocuments({ patient: userId }),
+        Appointment.countDocuments({ 
+          patient: userId, 
+          status: { $in: ['pending', 'confirmed'] },
+          appointmentDate: { $gte: new Date() }
+        }),
+        Report.countDocuments({ patient: userId }),
+        AIAnalysis.countDocuments({ patient: userId })
+      ]);
 
       stats = {
         myAppointments,
@@ -187,9 +232,15 @@ const getDashboardStats = async (req, res, next) => {
       };
     }
 
+    // Cache the stats
+    statsCache.set(cacheKey, stats, STATS_CACHE_TTL);
+
+    const responseTime = Date.now() - startTime;
     res.json({
       success: true,
-      stats
+      stats,
+      cached: false,
+      responseTimeMs: responseTime
     });
   } catch (error) {
     next(error);
@@ -231,11 +282,62 @@ const getHealthTrends = async (req, res, next) => {
   }
 };
 
+/**
+ * Get all doctors - accessible by all authenticated users
+ * Used for appointment booking
+ */
+const getDoctors = async (req, res, next) => {
+  try {
+    const User = getUserModel();
+    let doctors = await User.find({ role: 'doctor', isActive: true });
+    
+    // Remove passwords and sort by name
+    doctors = doctors.map(u => {
+      const { password, ...userWithoutPassword } = u;
+      return userWithoutPassword;
+    });
+    
+    doctors.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+    res.json({
+      success: true,
+      count: doctors.length,
+      users: doctors
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Clear stats cache - call when users/appointments are created/modified
+ * This ensures fresh data on next stats request
+ */
+const clearStatsCache = () => {
+  statsCache.deletePattern('stats:');
+};
+
+/**
+ * Clear stats cache for a specific user
+ * @param {string} userId - User ID to clear cache for
+ */
+const clearUserStatsCache = (userId) => {
+  if (userId) {
+    statsCache.deletePattern(`stats:patient:${userId}`);
+    statsCache.deletePattern(`stats:doctor:${userId}`);
+  }
+  // Always clear admin stats as they include totals
+  statsCache.deletePattern('stats:admin');
+};
+
 module.exports = {
   getUsers,
   getUserById,
   updateUser,
   deleteUser,
   getDashboardStats,
-  getHealthTrends
+  getHealthTrends,
+  getDoctors,
+  clearStatsCache,
+  clearUserStatsCache
 };

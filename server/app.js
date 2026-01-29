@@ -22,6 +22,7 @@ const appointmentRoutes = require('./routes/appointmentRoutes.js');
 const reportRoutes = require('./routes/reportRoutes.js');
 const aiRoutes = require('./routes/aiRoutes.js');
 const userRoutes = require('./routes/userRoutes.js');
+const healthRoutes = require('./routes/healthRoutes.js');
 
 const app = express();
 
@@ -40,23 +41,22 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Rate limiting
+// Health check routes (no rate limiting)
+app.use('/health', healthRoutes);
+app.use('/api/health', healthRoutes);
+
+// Rate limiting for API routes
 app.use('/api/', apiLimiter);
 
 // Serve uploaded files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Routes
+// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/users', userRoutes);
-
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'Server is running' });
-});
 
 // Error handler
 app.use(errorHandler);
@@ -67,4 +67,3 @@ app.use((req, res) => {
 });
 
 module.exports = app;
-

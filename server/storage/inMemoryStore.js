@@ -1,4 +1,9 @@
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
+
+// File path for persisting data
+const DATA_FILE = path.join(__dirname, '.data.json');
 
 // In-memory data stores
 let users = [];
@@ -7,8 +12,43 @@ let reports = [];
 let aiAnalyses = [];
 let chats = [];
 
+// Save data to file
+const saveDataToFile = () => {
+  try {
+    const data = { users, appointments, reports, aiAnalyses, chats };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  } catch (error) {
+    console.error('Failed to save data:', error.message);
+  }
+};
+
+// Load data from file
+const loadDataFromFile = () => {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      users = data.users || [];
+      appointments = data.appointments || [];
+      reports = data.reports || [];
+      aiAnalyses = data.aiAnalyses || [];
+      chats = data.chats || [];
+      console.log('📂 Data loaded from file');
+      console.log(`   Users: ${users.length}, Appointments: ${appointments.length}`);
+      return true;
+    }
+  } catch (error) {
+    console.error('Failed to load data:', error.message);
+  }
+  return false;
+};
+
 // Initialize with sample data
 const initializeSampleData = async () => {
+  // Try to load from file first
+  if (loadDataFromFile()) {
+    return;
+  }
+  
   // Sample users
   const hashedPassword = await bcrypt.hash('password123', 10);
   
@@ -20,15 +60,15 @@ const initializeSampleData = async () => {
       password: hashedPassword,
       role: 'patient',
       phone: '+1234567890',
-      dateOfBirth: new Date('1990-01-15'),
+      dateOfBirth: new Date('1990-01-15').toISOString(),
       bloodGroup: 'O+',
       isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
     {
       _id: '2',
-      name: 'Dr. Sarah Smith',
+      name: 'Sarah Smith',
       email: 'doctor@example.com',
       password: hashedPassword,
       role: 'doctor',
@@ -36,12 +76,12 @@ const initializeSampleData = async () => {
       specialization: 'Cardiology',
       licenseNumber: 'MD12345',
       isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
     {
       _id: '3',
-      name: 'Dr. Michael Johnson',
+      name: 'Michael Johnson',
       email: 'doctor2@example.com',
       password: hashedPassword,
       role: 'doctor',
@@ -49,8 +89,8 @@ const initializeSampleData = async () => {
       specialization: 'General Medicine',
       licenseNumber: 'MD12346',
       isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
     {
       _id: '4',
@@ -59,35 +99,42 @@ const initializeSampleData = async () => {
       password: hashedPassword,
       role: 'admin',
       isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
   ];
 
-  // Sample appointments
+  // Sample appointments - use future dates
+  const today = new Date();
+  const nextWeek = new Date(today);
+  nextWeek.setDate(today.getDate() + 7);
+  const nextMonth = new Date(today);
+  nextMonth.setDate(today.getDate() + 30);
+
   appointments = [
     {
       _id: '1',
       patient: '1',
       doctor: '2',
-      appointmentDate: new Date('2024-12-20'),
+      appointmentDate: nextWeek.toISOString(),
       appointmentTime: '10:00',
       status: 'confirmed',
       reason: 'Regular checkup',
       symptoms: 'Mild headache',
-      createdAt: new Date('2024-12-01'),
-      updatedAt: new Date('2024-12-01'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
     {
       _id: '2',
       patient: '1',
       doctor: '3',
-      appointmentDate: new Date('2024-12-25'),
+      appointmentDate: nextMonth.toISOString(),
       appointmentTime: '14:00',
       status: 'pending',
       reason: 'Follow-up consultation',
-      createdAt: new Date('2024-12-05'),
-      updatedAt: new Date('2024-12-05'),
+      symptoms: '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
   ];
 
@@ -97,45 +144,33 @@ const initializeSampleData = async () => {
       _id: '1',
       patient: '1',
       inputType: 'symptoms',
-      userInput: 'I have been experiencing persistent headaches for the past week, along with mild nausea.',
+      userInput: 'Persistent headaches with mild nausea.',
       aiResponse: {
         possibleDiagnosis: [
-          {
-            condition: 'Tension Headache',
-            probability: 0.7,
-            description: 'Common type of headache often caused by stress or muscle tension.',
-          },
-          {
-            condition: 'Migraine',
-            probability: 0.3,
-            description: 'Recurrent headaches that can cause moderate to severe pain.',
-          },
+          { condition: 'Tension Headache', probability: 0.7 },
+          { condition: 'Migraine', probability: 0.3 },
         ],
         severity: 'medium',
-        recommendedActions: [
-          'Rest in a quiet, dark room',
-          'Stay hydrated',
-          'Consider over-the-counter pain relief',
-          'Consult with a healthcare professional if symptoms persist',
-        ],
-        notes: 'Symptoms suggest possible tension headache or migraine. Monitor symptoms and seek professional advice if they worsen.',
+        recommendedActions: ['Rest', 'Stay hydrated', 'Consult doctor if persists'],
         confidence: 75,
       },
       aiModel: 'gpt-4',
       isReviewed: false,
-      createdAt: new Date('2024-12-10'),
-      updatedAt: new Date('2024-12-10'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     },
   ];
 
-  console.log('✅ Sample data initialized in memory');
-  console.log(`📋 Initialized ${users.length} users:`, users.map(u => ({ email: u.email, role: u.role, isActive: u.isActive })));
+  console.log('✅ Sample data initialized');
+  console.log(`   Users: ${users.length}, Appointments: ${appointments.length}`);
+  
+  // Save initial data
+  saveDataToFile();
 };
 
-// Initialize on import - ensure it completes
+// Initialize on import
 let initializationPromise = initializeSampleData();
 
-// Export a function to ensure data is ready
 const ensureDataInitialized = async () => {
   await initializationPromise;
   return true;
@@ -143,41 +178,36 @@ const ensureDataInitialized = async () => {
 
 // Helper to generate IDs
 const generateId = () => {
-  return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+};
+
+// Helper to normalize ID for comparison
+const normalizeId = (id) => {
+  if (!id) return '';
+  if (typeof id === 'object' && id._id) return String(id._id);
+  return String(id);
 };
 
 // User operations
 const userStore = {
   async findOne(query) {
-    if (!query || Object.keys(query).length === 0) {
-      return null;
-    }
+    if (!query || Object.keys(query).length === 0) return null;
     
     const key = Object.keys(query)[0];
     const value = query[key];
     
-    // For email, do case-insensitive comparison
     if (key === 'email') {
-      const normalizedValue = value.toLowerCase().trim();
-      const found = users.find(u => {
-        if (!u || !u.email) return false;
-        const userEmail = String(u.email).toLowerCase().trim();
-        return userEmail === normalizedValue;
-      });
-      
-      if (!found && process.env.NODE_ENV !== 'production') {
-        console.log(`🔍 Email search: Looking for "${normalizedValue}"`);
-        console.log(`📋 Available emails:`, users.map(u => u?.email || 'NO EMAIL'));
-      }
-      
-      return found || null;
+      const normalizedValue = String(value).toLowerCase().trim();
+      return users.find(u => u && String(u.email).toLowerCase().trim() === normalizedValue) || null;
     }
     
     return users.find(u => u && u[key] === value) || null;
   },
 
   async findById(id) {
-    return users.find(u => u._id === id) || null;
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    return users.find(u => u && normalizeId(u._id) === idStr) || null;
   },
 
   async find(query = {}) {
@@ -192,16 +222,17 @@ const userStore = {
     }
     
     if (query.$or) {
-      const orConditions = query.$or;
-      result = result.filter(u => 
-        orConditions.some(condition => {
+      result = result.filter(u => {
+        return query.$or.some(condition => {
           const key = Object.keys(condition)[0];
-          const regex = condition[key].$regex;
-          const options = condition[key].$options || '';
-          const pattern = new RegExp(regex, options);
-          return pattern.test(u[key] || '');
-        })
-      );
+          const value = condition[key];
+          if (value.$regex) {
+            const regex = new RegExp(value.$regex, value.$options || '');
+            return regex.test(u[key] || '');
+          }
+          return u[key] === value;
+        });
+      });
     }
     
     return result;
@@ -211,30 +242,34 @@ const userStore = {
     const newUser = {
       _id: generateId(),
       ...data,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      isActive: data.isActive !== undefined ? data.isActive : true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     users.push(newUser);
+    saveDataToFile();
     return newUser;
   },
 
   async findByIdAndUpdate(id, update, options = {}) {
-    const index = users.findIndex(u => u._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = users.findIndex(u => u && normalizeId(u._id) === idStr);
     if (index === -1) return null;
     
-    const updated = {
-      ...users[index],
-      ...update,
-      updatedAt: new Date(),
-    };
-    users[index] = updated;
-    return updated;
+    users[index] = { ...users[index], ...update, updatedAt: new Date().toISOString() };
+    saveDataToFile();
+    return users[index];
   },
 
   async findByIdAndDelete(id) {
-    const index = users.findIndex(u => u._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = users.findIndex(u => u && normalizeId(u._id) === idStr);
     if (index === -1) return null;
-    return users.splice(index, 1)[0];
+    const deleted = users.splice(index, 1)[0];
+    saveDataToFile();
+    return deleted;
   },
 
   async countDocuments(query = {}) {
@@ -254,58 +289,79 @@ const appointmentStore = {
     let result = [...appointments];
     
     if (query.patient) {
-      result = result.filter(a => a.patient === query.patient);
+      const patientId = normalizeId(query.patient);
+      result = result.filter(a => normalizeId(a.patient) === patientId);
     }
     
     if (query.doctor) {
-      result = result.filter(a => a.doctor === query.doctor);
+      const doctorId = normalizeId(query.doctor);
+      result = result.filter(a => normalizeId(a.doctor) === doctorId);
     }
     
+    // Handle status filtering (simple value or $in operator)
     if (query.status) {
-      result = result.filter(a => a.status === query.status);
+      if (typeof query.status === 'object' && query.status.$in) {
+        // Handle $in operator: status: { $in: ['pending', 'confirmed'] }
+        result = result.filter(a => query.status.$in.includes(a.status));
+      } else {
+        // Simple equality: status: 'pending'
+        result = result.filter(a => a.status === query.status);
+      }
     }
     
-    if (query.appointmentDate) {
-      if (query.appointmentDate.$gte) {
-        result = result.filter(a => new Date(a.appointmentDate) >= new Date(query.appointmentDate.$gte));
-      }
+    // Handle appointmentDate filtering with $gte operator
+    if (query.appointmentDate && query.appointmentDate.$gte) {
+      const compareDate = new Date(query.appointmentDate.$gte);
+      result = result.filter(a => new Date(a.appointmentDate) >= compareDate);
     }
     
     return result;
   },
 
   async findById(id) {
-    return appointments.find(a => a._id === id) || null;
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    return appointments.find(a => a && normalizeId(a._id) === idStr) || null;
   },
 
   async create(data) {
     const newAppointment = {
       _id: generateId(),
-      ...data,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      patient: normalizeId(data.patient),
+      doctor: normalizeId(data.doctor),
+      appointmentDate: data.appointmentDate,
+      appointmentTime: data.appointmentTime,
+      reason: data.reason || '',
+      symptoms: data.symptoms || '',
+      status: data.status || 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     appointments.push(newAppointment);
+    console.log('📅 Appointment created:', { patient: newAppointment.patient, doctor: newAppointment.doctor });
+    saveDataToFile();
     return newAppointment;
   },
 
   async findByIdAndUpdate(id, update, options = {}) {
-    const index = appointments.findIndex(a => a._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = appointments.findIndex(a => a && normalizeId(a._id) === idStr);
     if (index === -1) return null;
     
-    const updated = {
-      ...appointments[index],
-      ...update,
-      updatedAt: new Date(),
-    };
-    appointments[index] = updated;
-    return updated;
+    appointments[index] = { ...appointments[index], ...update, updatedAt: new Date().toISOString() };
+    saveDataToFile();
+    return appointments[index];
   },
 
   async findByIdAndDelete(id) {
-    const index = appointments.findIndex(a => a._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = appointments.findIndex(a => a && normalizeId(a._id) === idStr);
     if (index === -1) return null;
-    return appointments.splice(index, 1)[0];
+    const deleted = appointments.splice(index, 1)[0];
+    saveDataToFile();
+    return deleted;
   },
 
   async countDocuments(query = {}) {
@@ -325,48 +381,55 @@ const reportStore = {
     let result = [...reports];
     
     if (query.patient) {
-      result = result.filter(r => r.patient === query.patient);
+      const patientId = normalizeId(query.patient);
+      result = result.filter(r => normalizeId(r.patient) === patientId);
     }
     
     if (query.doctor) {
-      result = result.filter(r => r.doctor === query.doctor);
+      const doctorId = normalizeId(query.doctor);
+      result = result.filter(r => normalizeId(r.doctor) === doctorId);
     }
     
     return result;
   },
 
   async findById(id) {
-    return reports.find(r => r._id === id) || null;
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    return reports.find(r => r && normalizeId(r._id) === idStr) || null;
   },
 
   async create(data) {
     const newReport = {
       _id: generateId(),
       ...data,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     reports.push(newReport);
+    saveDataToFile();
     return newReport;
   },
 
   async findByIdAndUpdate(id, update, options = {}) {
-    const index = reports.findIndex(r => r._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = reports.findIndex(r => r && normalizeId(r._id) === idStr);
     if (index === -1) return null;
     
-    const updated = {
-      ...reports[index],
-      ...update,
-      updatedAt: new Date(),
-    };
-    reports[index] = updated;
-    return updated;
+    reports[index] = { ...reports[index], ...update, updatedAt: new Date().toISOString() };
+    saveDataToFile();
+    return reports[index];
   },
 
   async findByIdAndDelete(id) {
-    const index = reports.findIndex(r => r._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = reports.findIndex(r => r && normalizeId(r._id) === idStr);
     if (index === -1) return null;
-    return reports.splice(index, 1)[0];
+    const deleted = reports.splice(index, 1)[0];
+    saveDataToFile();
+    return deleted;
   },
 
   async countDocuments(query = {}) {
@@ -381,42 +444,45 @@ const aiAnalysisStore = {
     let result = [...aiAnalyses];
     
     if (query.patient) {
-      result = result.filter(a => a.patient === query.patient);
+      const patientId = normalizeId(query.patient);
+      result = result.filter(a => normalizeId(a.patient) === patientId);
     }
     
     if (query.doctor) {
-      result = result.filter(a => a.doctor === query.doctor);
+      const doctorId = normalizeId(query.doctor);
+      result = result.filter(a => normalizeId(a.doctor) === doctorId);
     }
     
     return result;
   },
 
   async findById(id) {
-    return aiAnalyses.find(a => a._id === id) || null;
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    return aiAnalyses.find(a => a && normalizeId(a._id) === idStr) || null;
   },
 
   async create(data) {
     const newAnalysis = {
       _id: generateId(),
       ...data,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     aiAnalyses.push(newAnalysis);
+    saveDataToFile();
     return newAnalysis;
   },
 
   async findByIdAndUpdate(id, update, options = {}) {
-    const index = aiAnalyses.findIndex(a => a._id === id);
+    if (!id) return null;
+    const idStr = normalizeId(id);
+    const index = aiAnalyses.findIndex(a => a && normalizeId(a._id) === idStr);
     if (index === -1) return null;
     
-    const updated = {
-      ...aiAnalyses[index],
-      ...update,
-      updatedAt: new Date(),
-    };
-    aiAnalyses[index] = updated;
-    return updated;
+    aiAnalyses[index] = { ...aiAnalyses[index], ...update, updatedAt: new Date().toISOString() };
+    saveDataToFile();
+    return aiAnalyses[index];
   },
 
   async countDocuments(query = {}) {
@@ -432,11 +498,21 @@ const populate = async (doc, fields) => {
   const populated = { ...doc };
   
   for (const field of fields) {
-    if (populated[field] && typeof populated[field] === 'string') {
-      const user = await userStore.findById(populated[field]);
+    const fieldValue = populated[field];
+    
+    // Skip if already populated
+    if (fieldValue && typeof fieldValue === 'object' && fieldValue._id && fieldValue.name) {
+      continue;
+    }
+    
+    const userId = normalizeId(fieldValue);
+    if (userId) {
+      const user = await userStore.findById(userId);
       if (user) {
         const { password, ...userWithoutPassword } = user;
         populated[field] = userWithoutPassword;
+      } else {
+        populated[field] = { _id: userId, name: 'Unknown User' };
       }
     }
   }
@@ -446,7 +522,27 @@ const populate = async (doc, fields) => {
 
 // Helper to populate array of docs
 const populateMany = async (docs, fields) => {
+  if (!Array.isArray(docs)) return [];
   return Promise.all(docs.map(doc => populate(doc, fields)));
+};
+
+// Function to reset data (for testing)
+const resetData = async () => {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      fs.unlinkSync(DATA_FILE);
+    }
+    users = [];
+    appointments = [];
+    reports = [];
+    aiAnalyses = [];
+    chats = [];
+    initializationPromise = initializeSampleData();
+    await initializationPromise;
+    console.log('🔄 Data reset to sample data');
+  } catch (error) {
+    console.error('Failed to reset data:', error.message);
+  }
 };
 
 module.exports = {
@@ -456,6 +552,6 @@ module.exports = {
   reportStore,
   aiAnalysisStore,
   populate,
-  populateMany
+  populateMany,
+  resetData
 };
-

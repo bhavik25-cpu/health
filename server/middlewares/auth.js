@@ -15,6 +15,7 @@ const protect = async (req, res, next) => {
   try {
     const secret = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
     const decoded = jwt.verify(token, secret);
+    
     const User = getUserModel();
     let user = await User.findById(decoded.id);
     
@@ -22,6 +23,11 @@ const protect = async (req, res, next) => {
     if (user && user.password) {
       const { password, ...userWithoutPassword } = user;
       user = userWithoutPassword;
+    }
+    
+    // Ensure both id and _id are available
+    if (user) {
+      user.id = user._id;
     }
     
     req.user = user;
@@ -48,4 +54,3 @@ const authorize = (...roles) => {
 };
 
 module.exports = { protect, authorize };
-

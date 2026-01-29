@@ -1,9 +1,11 @@
+const logger = require('../utils/logger.js');
+
 const errorHandler = (err, req, res, next) => {
   let error = { ...err };
   error.message = err.message;
 
-  // Log error
-  console.error(err);
+  // Log error with full context
+  logger.logError(err, req);
 
   // Mongoose bad ObjectId
   if (err.name === 'CastError') {
@@ -23,6 +25,17 @@ const errorHandler = (err, req, res, next) => {
     error = { message, statusCode: 400 };
   }
 
+  // JWT errors
+  if (err.name === 'JsonWebTokenError') {
+    const message = 'Invalid token';
+    error = { message, statusCode: 401 };
+  }
+
+  if (err.name === 'TokenExpiredError') {
+    const message = 'Token expired';
+    error = { message, statusCode: 401 };
+  }
+
   res.status(error.statusCode || 500).json({
     success: false,
     message: error.message || 'Server Error',
@@ -31,4 +44,3 @@ const errorHandler = (err, req, res, next) => {
 };
 
 module.exports = { errorHandler };
-

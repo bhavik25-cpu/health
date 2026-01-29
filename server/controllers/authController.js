@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { getUserModel, findUserWithPassword } = require('../utils/modelHelper.js');
 const bcrypt = require('bcryptjs');
+const { clearStatsCache } = require('./userController.js');
 
 const generateToken = (id) => {
   const secret = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
@@ -47,6 +48,9 @@ const register = async (req, res, next) => {
     if (user.save) {
       await user.save();
     }
+
+    // Clear stats cache since a new user was created
+    clearStatsCache();
 
     const token = generateToken(user._id);
 

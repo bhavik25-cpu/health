@@ -172,27 +172,39 @@ export const AdminDashboard = () => {
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Link to="/admin/users">
-              <button className="w-full text-left px-4 py-2 rounded-md border hover:bg-accent">
-                <Users className="inline h-4 w-4 mr-2" />
+            <Link to="/admin/users" aria-label="Navigate to user management">
+              <button 
+                className="w-full text-left px-4 py-3 min-h-[44px] rounded-md border hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-base"
+                aria-label="Manage Users"
+              >
+                <Users className="inline h-5 w-5 mr-2" aria-hidden="true" />
                 Manage Users
               </button>
             </Link>
-            <Link to="/admin/appointments">
-              <button className="w-full text-left px-4 py-2 rounded-md border hover:bg-accent">
-                <Calendar className="inline h-4 w-4 mr-2" />
+            <Link to="/admin/appointments" aria-label="Navigate to appointments">
+              <button 
+                className="w-full text-left px-4 py-3 min-h-[44px] rounded-md border hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-base"
+                aria-label="View all appointments"
+              >
+                <Calendar className="inline h-5 w-5 mr-2" aria-hidden="true" />
                 All Appointments
               </button>
             </Link>
-            <Link to="/admin/analytics">
-              <button className="w-full text-left px-4 py-2 rounded-md border hover:bg-accent">
-                <TrendingUp className="inline h-4 w-4 mr-2" />
+            <Link to="/admin/analytics" aria-label="Navigate to analytics">
+              <button 
+                className="w-full text-left px-4 py-3 min-h-[44px] rounded-md border hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-base"
+                aria-label="View analytics dashboard"
+              >
+                <TrendingUp className="inline h-5 w-5 mr-2" aria-hidden="true" />
                 View Analytics
               </button>
             </Link>
-            <Link to="/admin/ai-analyses">
-              <button className="w-full text-left px-4 py-2 rounded-md border hover:bg-accent">
-                <Activity className="inline h-4 w-4 mr-2" />
+            <Link to="/admin/ai-analyses" aria-label="Navigate to AI analyses">
+              <button 
+                className="w-full text-left px-4 py-3 min-h-[44px] rounded-md border hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-base"
+                aria-label="View AI analyses"
+              >
+                <Activity className="inline h-5 w-5 mr-2" aria-hidden="true" />
                 AI Analyses
               </button>
             </Link>

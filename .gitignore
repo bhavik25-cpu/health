@@ -33,6 +33,9 @@ lerna-debug.log*
 # Server uploads
 server/uploads/
 
+# In-memory data persistence
+server/storage/.data.json
+
 # Root node_modules (if using workspaces)
 node_modules/
 
